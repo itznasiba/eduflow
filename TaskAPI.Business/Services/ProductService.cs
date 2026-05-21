@@ -75,11 +75,7 @@ namespace TaskAPI.Business.Services
             {
                 throw new NotFoundException($"Product with id {id} not found");
             }
-            if (product.IsTaken)
-            {
-                throw new BadRequestException($"Product with id {id} is already taken");
-            }
-            product.IsTaken = true;
+            
             _repository.Update(id, product);
             _repository.Save();
         }

@@ -12,8 +12,8 @@ using TaskAPI.DataAccess.Repository;
 namespace TaskAPI.DataAccess.Migrations
 {
     [DbContext(typeof(TaskDbContext))]
-    [Migration("20260428135620_InitialMigration")]
-    partial class InitialMigration
+    [Migration("20260520213555_InitialEduFlowMigration")]
+    partial class InitialEduFlowMigration
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -36,14 +36,18 @@ namespace TaskAPI.DataAccess.Migrations
                     b.Property<int?>("AppUserId")
                         .HasColumnType("int");
 
+                    b.Property<string>("CorrectAnswer")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime?>("Deadline")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<bool>("IsTaken")
-                        .HasColumnType("bit");
+                    b.Property<string>("PdfUrl")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Status")
                         .HasColumnType("nvarchar(max)");
@@ -51,11 +55,33 @@ namespace TaskAPI.DataAccess.Migrations
                     b.Property<string>("Title")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("UserId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AppUserId");
 
-                    b.ToTable("Products");
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Products", (string)null);
+                });
+
+            modelBuilder.Entity("TaskAPI.Core.User.Group", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Groups", (string)null);
                 });
 
             modelBuilder.Entity("TaskAPI.Core.User.User", b =>
@@ -66,8 +92,18 @@ namespace TaskAPI.DataAccess.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
                     b.Property<string>("Email")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsAdmin")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("Name")
                         .HasColumnType("nvarchar(max)");
@@ -99,13 +135,63 @@ namespace TaskAPI.DataAccess.Migrations
                     b.ToTable("UserDto");
                 });
 
+            modelBuilder.Entity("TaskAPI.Core.User.UserGroup", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("GroupId")
+                        .HasColumnType("int");
+
+                    b.HasKey("UserId", "GroupId");
+
+                    b.HasIndex("GroupId");
+
+                    b.ToTable("UserGroups", (string)null);
+                });
+
             modelBuilder.Entity("TaskAPI.Core.Product.Product", b =>
                 {
                     b.HasOne("TaskAPI.Core.User.UserDto", "AppUser")
                         .WithMany()
                         .HasForeignKey("AppUserId");
 
+                    b.HasOne("TaskAPI.Core.User.User", null)
+                        .WithMany("Products")
+                        .HasForeignKey("UserId");
+
                     b.Navigation("AppUser");
+                });
+
+            modelBuilder.Entity("TaskAPI.Core.User.UserGroup", b =>
+                {
+                    b.HasOne("TaskAPI.Core.User.Group", "Group")
+                        .WithMany("UserGroups")
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TaskAPI.Core.User.User", "User")
+                        .WithMany("UserGroups")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Group");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("TaskAPI.Core.User.Group", b =>
+                {
+                    b.Navigation("UserGroups");
+                });
+
+            modelBuilder.Entity("TaskAPI.Core.User.User", b =>
+                {
+                    b.Navigation("Products");
+
+                    b.Navigation("UserGroups");
                 });
 #pragma warning restore 612, 618
         }
